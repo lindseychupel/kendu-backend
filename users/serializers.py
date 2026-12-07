@@ -143,7 +143,24 @@ class ConvitePacienteSerializer(serializers.ModelSerializer):
                 'Já existe um usuário cadastrado com este e-mail.'
             )
 
+        request = self.context.get('request')
+
+        if request:
+            psicologo = request.user.perfil_psicologo
+
+            convite_existente = ConvitePaciente.objects.filter(
+                psicologo=psicologo,
+                email__iexact=value,
+                status=ConvitePaciente.Status.PENDENTE
+            ).exists()
+
+            if convite_existente:
+                raise serializers.ValidationError(
+                    'Já existe um convite pendente para este e-mail.'
+                )
+
         return value
+
 
 
 # FINALIZAÇÃO DO CADASTRO POR CONVITE

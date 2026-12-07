@@ -1,3 +1,4 @@
+
 import uuid
 
 from django.db import models
@@ -99,6 +100,15 @@ class ConvitePaciente(models.Model):
 
     def __str__(self):
         return f'{self.nome} - {self.email}'
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['psicologo', 'email'],
+                condition=models.Q(status='pendente'),
+                name='unique_convite_pendente'
+            )
+        ]
 
 
 class SolicitacaoConexao(models.Model):
