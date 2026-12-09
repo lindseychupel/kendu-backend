@@ -6,9 +6,12 @@ from .views import (
     PacienteCreateView,
     ConvitePacienteCreateView,
     FinalizarCadastroPacienteView,
+    ConvitePacienteCancelarView,
     SolicitacaoConexaoCreateView,
     SolicitacaoConexaoListView,
     SolicitacaoConexaoResponderView,
+    EncerrarVinculoPacienteView,
+    EncerrarVinculoPsicologoView,
 )
 
 urlpatterns = [
@@ -20,6 +23,10 @@ urlpatterns = [
     # Convites
     path('convites/', ConvitePacienteCreateView.as_view()),
     path('convites/finalizar/', FinalizarCadastroPacienteView.as_view()),
+    path(
+        'convites/<int:pk>/cancelar/',
+        ConvitePacienteCancelarView.as_view()
+    ),
 
     # Solicitações de conexão
     path('solicitacoes/', SolicitacaoConexaoCreateView.as_view()),
@@ -27,6 +34,16 @@ urlpatterns = [
     path(
         'solicitacoes/<int:pk>/responder/',
         SolicitacaoConexaoResponderView.as_view()
+    ),
+
+    # Encerramento de vínculos
+    path(
+        'pacientes/vinculo/encerrar/',
+        EncerrarVinculoPacienteView.as_view()
+    ),
+    path(
+        'psicologos/pacientes/<int:paciente_id>/encerrar-vinculo/',
+        EncerrarVinculoPsicologoView.as_view()
     ),
 
 ]

@@ -1,5 +1,4 @@
 
-
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 from django.db import transaction
@@ -11,7 +10,8 @@ from .models import (
     Psicologo,
     Paciente,
     ConvitePaciente,
-    SolicitacaoConexao
+    SolicitacaoConexao,
+    VinculoPaciente
 )
 
 
@@ -162,7 +162,6 @@ class ConvitePacienteSerializer(serializers.ModelSerializer):
         return value
 
 
-
 # FINALIZAÇÃO DO CADASTRO POR CONVITE
 
 class FinalizarCadastroPacienteSerializer(serializers.Serializer):
@@ -216,8 +215,28 @@ class FinalizarCadastroPacienteSerializer(serializers.Serializer):
     @transaction.atomic
     def create(self, validated_data):
 
-        convite = validated_data['convite']
+        # Bloqueia o convite durante a transação
+        convite = ConvitePaciente.objects.select_for_update().select_related(
+            'psicologo'
+        ).get(pk=validated_data['convite'].pk)
 
+        # Verifica novamente se o convite continua disponível
+        if convite.status != ConvitePaciente.Status.PENDENTE:
+            raise serializers.ValidationError(
+                'Este convite não está mais disponível.'
+            )
+
+        if convite.expira_em and convite.expira_em <= timezone.now():
+            raise serializers.ValidationError(
+                'Este convite expirou.'
+            )
+
+        if User.objects.filter(email__iexact=convite.email).exists():
+            raise serializers.ValidationError(
+                'Já existe uma conta cadastrada com este e-mail.'
+            )
+
+        # Cria o usuário
         user = User.objects.create_user(
             username=validated_data['username'],
             first_name=convite.nome,
@@ -227,16 +246,35 @@ class FinalizarCadastroPacienteSerializer(serializers.Serializer):
             is_paciente=True
         )
 
+        # Cria o perfil do paciente
         paciente = Paciente.objects.create(
             user=user,
             psicologo=convite.psicologo
         )
 
+        # Registra o vínculo no histórico
+        VinculoPaciente.objects.create(
+            paciente=paciente,
+            psicologo=convite.psicologo
+        )
+
+        # Marca o convite como aceito
         convite.status = ConvitePaciente.Status.ACEITO
         convite.aceito_em = timezone.now()
         convite.save(update_fields=['status', 'aceito_em'])
 
         return paciente
+
+    def to_representation(self, instance):
+        return {
+            'mensagem': 'Cadastro finalizado com sucesso!',
+            'paciente': {
+                'id': instance.id,
+                'username': instance.user.username,
+                'nome': instance.user.first_name,
+                'sobrenome': instance.user.last_name,
+            }
+        }
 
 
 # SOLICITAÇÃO DE CONEXÃO
