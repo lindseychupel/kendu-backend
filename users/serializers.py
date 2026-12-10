@@ -329,3 +329,38 @@ class SolicitacaoConexaoSerializer(serializers.ModelSerializer):
                 )
 
         return attrs
+
+# LISTAGEM DE PACIENTES DO PSICÓLOGO
+
+class PacienteListaSerializer(serializers.ModelSerializer):
+
+    username = serializers.CharField(
+        source='user.username',
+        read_only=True
+    )
+
+    nome = serializers.CharField(
+        source='user.first_name',
+        read_only=True
+    )
+
+    sobrenome = serializers.CharField(
+        source='user.last_name',
+        read_only=True
+    )
+
+    email = serializers.EmailField(
+        source='user.email',
+        read_only=True
+    )
+
+    class Meta:
+        model = Paciente
+        fields = [
+            'id',
+            'username',
+            'nome',
+            'sobrenome',
+            'email',
+            'criado_em',
+        ]

@@ -28,7 +28,8 @@ from .serializers import (
     PacienteSerializer,
     ConvitePacienteSerializer,
     FinalizarCadastroPacienteSerializer,
-    SolicitacaoConexaoSerializer
+    SolicitacaoConexaoSerializer,
+    PacienteListaSerializer
 )
 
 

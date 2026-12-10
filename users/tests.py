@@ -533,3 +533,91 @@ class EncerramentoVinculoTests(TestCase):
                 tipo=Notificacao.Tipo.VINCULO_ENCERRADO
             ).exists()
         )
+
+
+    def test_outro_usuario_nao_consegue_encerrar_vinculo(self):
+        outro_usuario = User.objects.create_user(
+            username='outro_paciente',
+            email='outro@teste.com',
+            password='SenhaTeste123!',
+            is_paciente=True
+        )
+
+        Paciente.objects.create(user=outro_usuario)
+
+        cliente = APIClient()
+        cliente.force_authenticate(user=outro_usuario)
+
+        response = cliente.post(
+            '/api/pacientes/vinculo/encerrar/',
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+        self.vinculo.refresh_from_db()
+
+        self.assertEqual(
+            self.vinculo.status,
+            VinculoPaciente.Status.ATIVO
+        )
+
+    def test_nao_consegue_encerrar_vinculo_ja_encerrado(self):
+        response = self.cliente_paciente.post(
+            '/api/pacientes/vinculo/encerrar/',
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        segunda_resposta = self.cliente_paciente.post(
+            '/api/pacientes/vinculo/encerrar/',
+            format='json'
+        )
+
+        self.assertEqual(segunda_resposta.status_code, 400)
+
+        self.assertEqual(
+            Notificacao.objects.filter(
+                destinatario=self.user_psicologo,
+                tipo=Notificacao.Tipo.VINCULO_ENCERRADO
+            ).count(),
+            1
+        )
+
+    def test_psicologo_nao_consegue_encerrar_vinculo_de_outro(self):
+        outro_user = User.objects.create_user(
+            username='outro_psicologo',
+            email='outro_psicologo@teste.com',
+            password='SenhaTeste123!',
+            is_psicologo=True
+        )
+
+        outro_psicologo = Psicologo.objects.create(
+            user=outro_user,
+            crp='CRP-OUTRO-001',
+            especialidade='Psicologia Clínica'
+        )
+
+        cliente = APIClient()
+        cliente.force_authenticate(user=outro_user)
+
+        response = cliente.post(
+            f'/api/psicologos/pacientes/{self.paciente.id}/encerrar-vinculo/',
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.vinculo.refresh_from_db()
+
+        self.assertEqual(
+            self.vinculo.status,
+            VinculoPaciente.Status.ATIVO
+        )
+
+        self.assertFalse(
+            Notificacao.objects.filter(
+                destinatario=self.user_paciente
+            ).exists()
+        )
