@@ -357,3 +357,5 @@ class EncerrarVinculoPsicologoView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+#Parei aqui
